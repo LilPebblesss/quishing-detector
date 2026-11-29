@@ -1,6 +1,6 @@
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import Svg, { Defs, Filter, FeGaussianBlur, Path } from 'react-native-svg';
-import { theme } from '../../lib/styles';
+import { theme } from '../../lib/theme';
 
 const PATH_TOP_RIGHT =
   'M300,220 C350,200 470,290 440,360 C400,420 320,420 300,420 C240,410 200,360 220,310 C245,265 270,225 300,220 Z';

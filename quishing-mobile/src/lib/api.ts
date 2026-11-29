@@ -1,9 +1,5 @@
-
 import axios from 'axios';
 import { Platform } from 'react-native';
-
-
-
 
 const API_URL = 'https://quishing-detector-9x6e.onrender.com';
 
@@ -13,11 +9,11 @@ const client = axios.create({
 });
 
 export async function analyzeUrl(url: string) {
-  const response = await client.post('/analyze', { url, offline: true });
+  const response = await client.post('/analyze', { url, offline: false });
   return response.data;
 }
 
-export async function analyzeQrImage(imageUri: string, offline = true) {
+export async function analyzeQrImage(imageUri: string, offline = false) {
   const filename = imageUri.split('/').pop() || 'qr.jpg';
   const match = /\.(\w+)$/.exec(filename);
   const type = match ? `image/${match[1]}` : 'image/jpeg';

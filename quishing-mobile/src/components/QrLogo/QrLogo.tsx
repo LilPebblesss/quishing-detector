@@ -1,10 +1,10 @@
 import { View } from 'react-native';
-import { theme } from '../../lib/styles';
+import { theme } from '../../lib/theme';
 
 export function QrLogo({
   size = 30,
-  color = theme.text,
-  accent = theme.accent,
+  color = theme.ink,
+  accent = theme.brand,
 }: {
   size?: number;
   color?: string;

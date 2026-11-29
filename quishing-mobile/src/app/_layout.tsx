@@ -6,7 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 
 import { PressStart2P_400Regular } from '@expo-google-fonts/press-start-2p/400Regular';
 import { VT323_400Regular } from '@expo-google-fonts/vt323/400Regular';
-import { theme } from '../lib/styles';
+import { theme } from '../lib/theme';
 
 SystemUI.setBackgroundColorAsync(theme.bg);
 

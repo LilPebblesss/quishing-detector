@@ -1,17 +1,16 @@
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from qr_handler import QRDecodeError, decode_qr_from_bytes
+from redirect_resolver import resolve_redirects
 
 import heuristics
 import virustotal_client
-from qr_handler import QRDecodeError, decode_qr_from_bytes
-from redirect_resolver import resolve_redirects
-import asyncio
-from concurrent.futures import ThreadPoolExecutor
+
 
 app = FastAPI(
     title="Quishing Detector API",
-    description="Backend for the Quishing Detector project — analyzes URLs and QR codes for phishing risks.",
+    description="Backend for the Quishing Detector project - analyzes URLs and QR codes for phishing risks.",
     version="1.0.0",
 )
 
@@ -23,7 +22,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-executor = ThreadPoolExecutor(max_workers=4)
 
 
 class AnalyzeRequest(BaseModel):
@@ -33,7 +31,7 @@ class AnalyzeRequest(BaseModel):
 
 @app.get("/health")
 def health_check():
-    """Checks if the server is running."""
+    
     return {"status": "ok", "service": "quishing-detector-backend"}
 
 
@@ -52,11 +50,7 @@ def analyze_url(payload: AnalyzeRequest):
 
 @app.post("/analyze-qr")
 async def analyze_qr(file: UploadFile = File(...), offline: bool = False):
-    """
-    Analyses an uploaded QR code image:
-    1. Decodes the QR code
-    2. Runs the full analysis like /analyze
-    """
+   
     image_bytes = await file.read()
 
     try:
@@ -74,7 +68,7 @@ async def analyze_qr(file: UploadFile = File(...), offline: bool = False):
 
 
 def _run_full_analysis(url: str, offline: bool) -> dict:
-    """General logic for full analysis — used by both endpoints."""
+   
     try:
         redirect_data = resolve_redirects(url)
         final_url = redirect_data["final_url"]
@@ -82,7 +76,7 @@ def _run_full_analysis(url: str, offline: bool) -> dict:
         heuristic_result = heuristics.analyze(final_url, redirect_data["hop_count"])
 
         if offline:
-            vt_result = virustotal_client.offline_fallback("Offline mode — VirusTotal skipped by choice.")
+            vt_result = virustotal_client.offline_fallback("Offline mode - VirusTotal skipped by choice.")
         else:
             vt_result = virustotal_client.check_url(final_url)
 
@@ -116,7 +110,7 @@ def _run_full_analysis(url: str, offline: bool) -> dict:
                 "final_url": url,
                 "redirect": {"original_url": url, "hops": [], "final_url": url, "hop_count": 0, "used_shortener": False, "error": str(e)},
                 "heuristics": {**heuristic_result, "score": score},
-                "virustotal": virustotal_client.offline_fallback("Error during analysis — using heuristics only."),
+                "virustotal": virustotal_client.offline_fallback("Error during analysis - using heuristics only."),
                 "verdict": verdict,
             }
         except Exception:

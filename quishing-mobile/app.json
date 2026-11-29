@@ -52,7 +52,8 @@
         {
           "photosPermission": "Access to the photo library is required to select QR codes."
         }
-      ]
+      ],
+      "expo-font"
     ],
     "experiments": {
       "typedRoutes": true,
