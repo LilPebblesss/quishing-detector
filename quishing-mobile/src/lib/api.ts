@@ -1,15 +1,15 @@
-// api.ts — requests to the Python backend
+
 import axios from 'axios';
 import { Platform } from 'react-native';
 
-// Base URL of the FastAPI backend. Set EXPO_PUBLIC_API_URL in .env so you can
-// change networks without editing code. It must be the computer's LAN address
-// (not localhost) so the phone can reach it over WiFi.
+
+
+
 const API_URL = 'https://quishing-detector-9x6e.onrender.com';
 
 const client = axios.create({
   baseURL: API_URL,
-  timeout: 60000, // Render free tier може да се буди до ~50s,
+  timeout: 60000,
 });
 
 export async function analyzeUrl(url: string) {
@@ -24,7 +24,7 @@ export async function analyzeQrImage(imageUri: string, offline = true) {
 
   const formData = new FormData();
   if (Platform.OS === 'web') {
-    // In the browser the picked image is a blob/data URI, so it must be sent as a real Blob
+
     const blob = await (await fetch(imageUri)).blob();
     formData.append('file', blob, filename.includes('.') ? filename : 'qr.jpg');
   } else {
@@ -37,7 +37,7 @@ export async function analyzeQrImage(imageUri: string, offline = true) {
 
   const response = await client.post('/analyze-qr', formData, {
     params: { offline },
-    // Let axios set the correct multipart boundary in React Native
+
   });
   return response.data;
 }

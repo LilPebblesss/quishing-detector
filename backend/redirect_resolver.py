@@ -1,19 +1,13 @@
-"""
-redirect_resolver.py
----------------------
-Follows the HTTP redirect chain for a given URL
-to reveal the final destination before the user visits it.
-"""
 
 import requests
 
-# Timeout for each HTTP request (in seconds)
+                                            
 REQUEST_TIMEOUT = 2
 
-# Maximum number of steps, to avoid endless/too long chains
+                                                           
 MAX_HOPS = 5
 
-# List of popular URL shorteners (also used later by the heuristic)
+                                                                   
 KNOWN_SHORTENERS = {
     "bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd",
     "buff.ly", "rebrand.ly", "cutt.ly", "shorturl.at", "rb.gy",
@@ -30,21 +24,7 @@ HEADERS = {
 
 
 def resolve_redirects(url: str) -> dict:
-    """
-    Follows all redirects for a given URL.
 
-    Args:
-        url: the initial URL, extracted from the QR code
-
-    Returns:
-        a dictionary with:
-            original_url: the submitted URL
-            hops: list of dictionaries {url, status_code}
-            final_url: the final URL after all redirects
-            hop_count: number of redirects
-            used_shortener: whether the initial domain is a known shortener
-            error: error message (or None)
-    """
     result = {
         "original_url": url,
         "hops": [],
@@ -60,12 +40,12 @@ def resolve_redirects(url: str) -> dict:
     try:
         for _ in range(MAX_HOPS):
             if current_url in visited:
-                # A redirect loop has been detected — stop
+                                                          
                 result["error"] = "A redirect loop was detected."
                 break
             visited.add(current_url)
 
-            # allow_redirects=False, so that we catch each step separately
+                                                                          
             response = requests.get(
                 current_url,
                 headers=HEADERS,
@@ -84,10 +64,10 @@ def resolve_redirects(url: str) -> dict:
                 location = response.headers.get("Location")
                 if not location:
                     break
-                # Location may be a relative path — make it absolute
+                                                                    
                 current_url = requests.compat.urljoin(current_url, location)
             else:
-                # No more redirects — this is the final URL
+                                                           
                 break
 
         result["final_url"] = current_url
@@ -112,7 +92,7 @@ def resolve_redirects(url: str) -> dict:
 
 
 def _is_shortener(url: str) -> bool:
-    """Checks whether the domain of the URL is a known link shortener."""
+
     try:
         from urllib.parse import urlparse
         netloc = urlparse(url).netloc.lower()

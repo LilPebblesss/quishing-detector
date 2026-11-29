@@ -14,8 +14,8 @@ const frame = {
 
 const inert = { pointerEvents: 'none' } as const;
 
-// Organic (non-circular) blobs, sized/designed so most of each shape sits
-// off the visible canvas; the Gaussian blur makes their edges fade out.
+
+
 const PATH_TOP_RIGHT =
   'M300,220 C350,200 470,290 440,360 C400,420 320,420 300,420 C240,410 200,360 220,310 C245,265 270,225 300,220 Z';
 const PATH_BOTTOM_LEFT =

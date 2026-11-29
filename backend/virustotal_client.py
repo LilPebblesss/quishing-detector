@@ -1,13 +1,3 @@
-"""
-virustotal_client.py
----------------------
-VirusTotal API v3 client — checks the reputation of a URL against
-dozens of antivirus/security engines.
-
-It requires a VIRUSTOTAL_API_KEY (set as an environment variable
-or directly in api.py). If there is no key or no internet connection,
-offline_fallback() is used.
-"""
 
 import base64
 import os
@@ -23,38 +13,25 @@ SUBMIT_TIMEOUT = 5
 MAX_POLL_ATTEMPTS = 1
 POLL_INTERVAL = 1
 
-# Load environment variables from .env if present
+                                                 
 load_dotenv()
 
-# The key is read from an environment variable — do NOT hardcode it in the source
+                                                                                 
 API_KEY = os.environ.get("VIRUSTOTAL_API_KEY", "")
 
 
 def check_url(url: str) -> dict:
-    """
-    Checks a URL on VirusTotal. If the URL hasn't been analyzed yet,
-    it will submit it for analysis and wait for results.
 
-    Args:
-        url: the URL to check
-
-    Returns:
-        a dictionary with:
-            malicious, suspicious, harmless, undetected: engine counts
-            total_engines: total number of engines, whether they have voted
-            is_flagged: bool — whether it is flagged as a threat
-            source: "virustotal" or "offline_fallback"
-    """
     if not API_KEY:
         return offline_fallback("VIRUSTOTAL_API_KEY is missing — running in offline mode.")
 
     headers = {"x-apikey": API_KEY}
 
     try:
-        # VirusTotal requires URL-ID = base64(url) without padding ('=')
+                                                                        
         url_id = base64.urlsafe_b64encode(url.encode()).decode().strip("=")
 
-        # First, try to get existing report
+                                           
         response = requests.get(
             f"{VT_BASE_URL}/{url_id}",
             headers=headers,
@@ -62,7 +39,7 @@ def check_url(url: str) -> dict:
         )
 
         if response.status_code == 404:
-            # URL not found - submit it for analysis
+                                                    
             submit_response = requests.post(
                 VT_BASE_URL,
                 headers=headers,
@@ -76,7 +53,7 @@ def check_url(url: str) -> dict:
             if not analysis_id:
                 return offline_fallback("Failed to submit URL to VirusTotal for analysis.")
 
-            # Poll for analysis results
+                                       
             for attempt in range(MAX_POLL_ATTEMPTS):
                 time.sleep(POLL_INTERVAL)
                 analysis_response = requests.get(
@@ -106,7 +83,7 @@ def check_url(url: str) -> dict:
                             "note": "URL submitted and analyzed by VirusTotal",
                         }
                 elif analysis_response.status_code == 429:
-                    # Rate limited, wait longer
+                                               
                     time.sleep(POLL_INTERVAL * 2)
                     continue
 
@@ -142,11 +119,7 @@ def check_url(url: str) -> dict:
 
 
 def offline_fallback(reason: str = "No access to VirusTotal.") -> dict:
-    """
-    Returns a neutral result when VirusTotal is unavailable
-    (no internet, no API key, or a request error).
-    The final decision is then based only on the heuristics.
-    """
+
     return {
         "malicious": 0,
         "suspicious": 0,

@@ -1,12 +1,3 @@
-"""
-api.py
--------
-FastAPI server that ties all modules together and exposes REST endpoints
-for analyzing URLs and QR codes.
-
-Start: uvicorn api:app --reload --port 8000
-"""
-
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -48,19 +39,13 @@ def health_check():
 
 @app.post("/analyze")
 def analyze_url(payload: AnalyzeRequest):
-    """
-    Analyses a submitted URL:
-    1. Traces the redirect chain
-    2. Calculates a heuristic risk score
-    3. Checks against VirusTotal (unless offline=True)
-    4. Returns the combined result
-    """
+ 
     url = payload.url.strip()
     if not url:
         raise HTTPException(status_code=400, detail="URL cannot be empty.")
 
     if not (url.startswith("http://") or url.startswith("https://")):
-        url = "http://" + url  # if no scheme is present, assume http by default
+        url = "http://" + url 
 
     return _run_full_analysis(url, offline=payload.offline)
 
@@ -101,7 +86,7 @@ def _run_full_analysis(url: str, offline: bool) -> dict:
         else:
             vt_result = virustotal_client.check_url(final_url)
 
-        # If VirusTotal flags the URL, we add bonus points to the score
+       
         score = heuristic_result["score"]
         if vt_result.get("is_flagged"):
             score = min(score + 30, 100)
@@ -120,7 +105,7 @@ def _run_full_analysis(url: str, offline: bool) -> dict:
             "verdict": verdict,
         }
     except Exception as e:
-        # Fallback to basic analysis if something goes wrong
+   
         try:
             parsed = __import__('urllib.parse').urlparse(url)
             heuristic_result = heuristics.analyze(url, 0)

@@ -8,7 +8,9 @@ import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { analyzeUrl, analyzeQrImage } from '../lib/api';
 import { styles, theme, pixelLabel } from '../lib/styles';
-import { Arrow, QrLogo, ScanFrame } from '../components/scanner-art';
+import { Arrow } from '../components/Arrow';
+import { QrLogo } from '../components/QrLogo';
+import { ScanFrame } from '../components/ScanFrame';
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
@@ -33,7 +35,7 @@ export default function HomeScreen() {
     })();
   }, []);
 
-  // Scanned QR code
+
   const handleBarcodeScanned = ({ data }: { data: string }) => {
     if (loading || showModal) return;
     setScanning(false);
@@ -41,7 +43,7 @@ export default function HomeScreen() {
     runAnalysis(data);
   };
 
-  // Analysis
+
   const runAnalysis = async (url: string) => {
     setShowModal(true);
     setLoading(true);
@@ -58,14 +60,14 @@ export default function HomeScreen() {
     setLoading(false);
   };
 
-  // Manual entry
+
   const handleManual = () => {
     if (!urlInput.trim()) return;
     setScannedUrl(urlInput.trim());
     runAnalysis(urlInput.trim());
   };
 
-  // Picking from the gallery
+
   const handlePickImage = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
@@ -105,7 +107,7 @@ export default function HomeScreen() {
     setUrlInput('');
   };
 
-  // --- Camera ---
+
   if (scanning) {
     if (!permission?.granted) {
       return (
@@ -142,7 +144,7 @@ export default function HomeScreen() {
     );
   }
 
-  // --- Home screen ---
+
   return (
     <View style={styles.screen}>
 <View style={{ flex: 1, paddingHorizontal: 24, paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24, gap: 24, backgroundColor: theme.bg }}>
@@ -185,7 +187,7 @@ export default function HomeScreen() {
           <View style={styles.inputRow}>
             <TextInput
               style={styles.input}
-              placeholder="https://example.com"
+              placeholder="https://"
               placeholderTextColor={theme.textMuted}
               value={urlInput}
               onChangeText={setUrlInput}
@@ -200,7 +202,7 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {/* Result */}
+        {}
         <Modal visible={showModal} transparent animationType="fade">
           <View style={styles.modalOverlay}>
             <View style={styles.modalContent}>
