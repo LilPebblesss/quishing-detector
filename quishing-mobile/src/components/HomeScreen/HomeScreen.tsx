@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.bg, padding: spacing.lg },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.md },
   brandText: { fontFamily: fonts.pixel, fontSize: fontSizes.label, color: theme.brand },
-  title: { fontFamily: fonts.pixel, fontSize: fontSizes.title, color: theme.brand, lineHeight: 26, marginBottom: spacing.lg, marginTop: 80 },
+  title: { fontFamily: fonts.pixel, fontSize: fontSizes.title, color: theme.brand, lineHeight: 26, marginBottom: spacing.lg, marginTop: 32 },
   frameWrap: { width: '100%', aspectRatio: 1, marginBottom: 48, alignSelf: 'center' },
   frameCenter: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
   frameLabel: { fontFamily: fonts.pixel, fontSize: fontSizes.label, color: theme.muted },
