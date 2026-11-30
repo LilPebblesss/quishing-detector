@@ -47,12 +47,26 @@ def check_url(url: str) -> dict:
         if response.status_code >= 500:
             return offline_fallback("VirusTotal server error.")
                                                     
+        if response.status_code == 404:
+            pass
+
             submit_response = requests.post(
                 VT_BASE_URL,
                 headers=headers,
                 data={"url": url},
                 timeout=SUBMIT_TIMEOUT,
             )
+            if submit_response.status_code == 404:
+                return {
+                    "malicious": 0,
+                    "suspicious": 0,
+                    "harmless": 0,
+                    "undetected": 0,
+                    "total_engines": 0,
+                    "is_flagged": False,
+                    "source": "virustotal",
+                    "status": "No VirusTotal report found",
+                }
             submit_response.raise_for_status()
             submit_data = submit_response.json()
             analysis_id = submit_data.get("data", {}).get("id")

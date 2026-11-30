@@ -134,7 +134,7 @@ export default function HomeScreen() {
                         <Text style={styles.vtLine}>Total: {result.virustotal.total_engines}</Text>
                       </>
                     ) : (
-                      <Text style={styles.vtLine}>VirusTotal unavailable</Text>
+                      <Text style={styles.vtLine}>{result.virustotal.status || 'VirusTotal unavailable'}</Text>
                     )}
                   </View>
                 )}
@@ -186,9 +186,9 @@ const styles = StyleSheet.create({
   errorText: { fontFamily: fonts.mono, color: theme.danger, marginBottom: spacing.md },
   verdictBox: { borderWidth, borderColor: theme.ink, padding: spacing.md, marginBottom: spacing.md, backgroundColor: theme.safeSoft },
   verdictText: { fontFamily: fonts.pixel, fontSize: fontSizes.label, color: theme.safe, marginBottom: spacing.xs },
-  scoreText: { fontFamily: fonts.mono, fontSize: fontSizes.small, color: theme.ink, marginBottom: spacing.md },
+  scoreText: { fontFamily: fonts.mono, fontSize: 16, color: theme.ink, marginBottom: spacing.md },
   vtBox: { borderWidth: 2, borderColor: theme.ink, padding: spacing.md, marginBottom: spacing.md },
   vtTitle: { fontFamily: fonts.pixel, fontSize: fontSizes.label, color: theme.brand, marginBottom: spacing.xs },
-  vtLine: { fontFamily: fonts.mono, fontSize: fontSizes.small, color: theme.ink },
+  vtLine: { fontFamily: fonts.mono, fontSize: 16, color: theme.ink },
   noteText: { fontFamily: fonts.mono, fontSize: fontSizes.small, color: theme.muted },
 });
