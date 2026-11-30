@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, Modal, ActivityIndicator, Alert, StyleSheet } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, Alert, StyleSheet } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,6 +8,7 @@ import { theme, fonts, fontSizes, borderWidth, shadowOffset, spacing } from '../
 import { Arrow } from '../Arrow';
 import { QrLogo } from '../QrLogo';
 import { ScanFrame } from '../ScanFrame';
+import { ResultModal } from '../ResultModal';
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
@@ -109,42 +110,7 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      <Modal visible={showModal} transparent animationType="fade">
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>TARGET_URL</Text>
-            <Text style={styles.modalUrl}>{result?.original_url || scannedUrl || '—'}</Text>
-            {loading && <View style={styles.loadingRow}><ActivityIndicator size="small" color={theme.brand} /><Text style={styles.loadingText}>ANALYZING...</Text></View>}
-            {!loading && result?.error && <Text style={styles.errorText}>{result.error}</Text>}
-            {!loading && result && !result.error && result.verdict && (
-              <>
-                <View style={[styles.verdictBox, { backgroundColor: result.verdict === 'DANGEROUS' ? theme.dangerSoft : theme.safeSoft, borderColor: result.verdict === 'DANGEROUS' ? theme.danger : theme.safe }]}>
-                  <Text style={[styles.verdictText, { color: result.verdict === 'DANGEROUS' ? theme.danger : theme.safe }]}>{result.verdict === 'DANGEROUS' ? '[ DANGEROUS ]' : '[ SAFE ]'}</Text>
-                </View>
-                <Text style={styles.scoreText}>Risk Score: {result.heuristics?.score ?? 0}/100</Text>
-                {result.virustotal && (
-                  <View style={styles.vtBox}>
-                    <Text style={styles.vtTitle}>VirusTotal Analysis</Text>
-                    {result.virustotal.total_engines > 0 ? (
-                      <>
-                        <Text style={styles.vtLine}>Malicious: {result.virustotal.malicious}</Text>
-                        <Text style={styles.vtLine}>Suspicious: {result.virustotal.suspicious}</Text>
-                        <Text style={styles.vtLine}>Harmless: {result.virustotal.harmless}</Text>
-                        <Text style={styles.vtLine}>Undetected: {result.virustotal.undetected}</Text>
-                        <Text style={styles.vtLine}>Total: {result.virustotal.total_engines}</Text>
-                      </>
-                    ) : (
-                      <Text style={styles.vtLine}>{result.virustotal.status || 'VirusTotal unavailable'}</Text>
-                    )}
-                  </View>
-                )}
-                {result.virustotal && result.virustotal.total_engines === 0 && <Text style={styles.noteText}>LIMITED CHECK - VirusTotal not used.</Text>}
-              </>
-            )}
-            <TouchableOpacity style={styles.closeBtn} onPress={closeModal}><Text style={styles.closeBtnText}>[ CLOSE ]</Text></TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      <ResultModal visible={showModal} loading={loading} result={result} scannedUrl={scannedUrl} onClose={closeModal} />
     </View>
   );
 }
