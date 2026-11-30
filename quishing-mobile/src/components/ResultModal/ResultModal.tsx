@@ -30,11 +30,11 @@ export function ResultModal({ visible, loading, result, scannedUrl, onClose }: {
                       <Text style={styles.vtLine}>Total: {result.virustotal.total_engines}</Text>
                     </>
                   ) : (
-                    <Text style={styles.vtLine}>{result.virustotal.status || 'VirusTotal unavailable'}</Text>
+                    <Text style={styles.vtLine}>{result.virustotal.status || 'No report found'}</Text>
                   )}
                 </View>
               )}
-              {result.virustotal && result.virustotal.total_engines === 0 && <Text style={styles.noteText}>LIMITED CHECK - VirusTotal not used.</Text>}
+              {result.virustotal && result.virustotal.total_engines === 0 && <Text style={styles.noteText}>Limited check - VirusTotal not used.</Text>}
             </>
           )}
           <TouchableOpacity style={styles.closeBtn} onPress={onClose}><Text style={styles.closeBtnText}>[ CLOSE ]</Text></TouchableOpacity>
