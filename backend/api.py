@@ -51,7 +51,10 @@ def analyze_url(payload: AnalyzeRequest):
 @app.post("/analyze-qr")
 async def analyze_qr(file: UploadFile = File(...), offline: bool = False):
    
-    image_bytes = await file.read()
+    MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+    image_bytes = await file.read(MAX_UPLOAD_BYTES + 1)
+    if len(image_bytes) > MAX_UPLOAD_BYTES:
+        raise HTTPException(status_code=413, detail="Uploaded file is too large.")
 
     try:
         decoded_url = decode_qr_from_bytes(image_bytes)

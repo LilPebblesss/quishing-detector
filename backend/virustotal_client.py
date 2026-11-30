@@ -38,7 +38,14 @@ def check_url(url: str) -> dict:
             timeout=REQUEST_TIMEOUT,
         )
 
-        if response.status_code == 404:
+        if response.status_code == 401:
+            return offline_fallback("VirusTotal API key is invalid.")
+        if response.status_code == 403:
+            return offline_fallback("VirusTotal access forbidden.")
+        if response.status_code == 429:
+            return offline_fallback("VirusTotal rate limit reached.")
+        if response.status_code >= 500:
+            return offline_fallback("VirusTotal server error.")
                                                     
             submit_response = requests.post(
                 VT_BASE_URL,
