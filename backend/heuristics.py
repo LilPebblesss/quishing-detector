@@ -120,45 +120,24 @@ def _check_typosquatting(hostname: str):
     if not hostname:
         return None, None, None
 
+    hostname = hostname.lower().strip(".")
     extracted = tldextract.extract(hostname)
-    root = (
-        f"{extracted.domain}.{extracted.suffix}"
-        if extracted.suffix else hostname
-    )
+
+
+    if extracted.suffix:
+        domain_label = extracted.domain.lower()
+    else:
+        domain_label = hostname.split(".")[0]
 
     for popular in POPULAR_DOMAINS:
-        label = popular.split(".")[0]
+        brand = popular.split(".")[0]
 
-        if root == popular:
+        if hostname == popular:
             continue
 
-        if extracted.subdomain:
-            sub_tokens = re.split(r"[.-]", extracted.subdomain)
-            if label in sub_tokens:
-                return popular, 0, "Brand name in subdomain"
-    if not hostname:
-        return None, None, None
+        distance = Levenshtein.distance(domain_label, brand)
 
-    extracted = tldextract.extract(hostname)
-    root = (
-        f"{extracted.domain}.{extracted.suffix}"
-        if extracted.suffix else hostname
-    )
-
-    for popular in POPULAR_DOMAINS:
-        label = popular.split(".")[0]
-
-        if root == popular:
-            continue
-
-        if extracted.subdomain:
-            sub_tokens = re.split(r"[.-]", extracted.subdomain)
-            if label in sub_tokens:
-                return popular, 0, "Brand name in subdomain"
-
-        token = extracted.domain.lower()
-        distance = Levenshtein.distance(token, label)
-        if token != label and distance <= 2:
+        if domain_label != brand and distance <= 2:
             return popular, distance, "Similar registered domain name"
 
     return None, None, None
