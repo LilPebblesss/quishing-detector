@@ -1,4 +1,3 @@
-
 import ipaddress
 import socket
 from urllib.parse import urljoin, urlparse
@@ -49,7 +48,12 @@ def _is_public_url(url: str) -> bool:
         return False
 
 
-def resolve_redirects(url: str) -> dict:
+def resolve_redirects(url: str, active: bool = True) -> dict:
+    """
+    active=True  - следва редиректите с реални HTTP заявки.
+    active=False - статичен режим: не се прави НИКАКВА мрежова заявка
+                   (нито DNS, нито HTTP); връща само информация от самия URL.
+    """
     result = {
         "original_url": url,
         "hops": [],
@@ -58,6 +62,10 @@ def resolve_redirects(url: str) -> dict:
         "used_shortener": _is_shortener(url),
         "error": None,
     }
+
+    if not active:
+        result["note"] = "Active redirect resolution disabled (static analysis only)."
+        return result
 
     if not _is_public_url(url):
         result["error"] = "Invalid or non-public URL."
@@ -124,6 +132,6 @@ def resolve_redirects(url: str) -> dict:
 def _is_shortener(url: str) -> bool:
     try:
         host = (urlparse(url).hostname or "").lower()
-        return host in KNOWN_SHORTENERS
+        return host.removeprefix("www.") in KNOWN_SHORTENERS
     except ValueError:
         return False

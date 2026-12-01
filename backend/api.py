@@ -1,4 +1,3 @@
-
 from urllib.parse import urlparse
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
@@ -80,12 +79,14 @@ def _validate_url(url: str):
 
 
 def _run_full_analysis(url: str, offline: bool) -> dict:
-    redirect_data = resolve_redirects(url)
+   
+    redirect_data = resolve_redirects(url, active=not offline)
     final_url = redirect_data.get("final_url") or url
 
     heuristic_result = heuristics.analyze(
         final_url,
         redirect_data.get("hop_count", 0),
+        used_shortener=redirect_data.get("used_shortener", False),
     )
     heuristic_score = heuristic_result["score"]
     heuristic_verdict = heuristics.classify(heuristic_score)
@@ -115,14 +116,7 @@ def _run_full_analysis(url: str, offline: bool) -> dict:
         vt_points = 30
     elif vt_status == "clean":
         vt_verdict = "SAFE"
-    elif vt_status == "pending":
-        vt_points = 0
-
-    elif vt_status == "no_report":
-        vt_points = 0
-
-    elif vt_status == "unavailable":
-        vt_points = 0
+    # pending / no_report / unavailable -> 0 точки, без вердикт от VT
 
     combined_score = min(heuristic_score + vt_points, 100)
     combined_verdict = heuristics.classify(combined_score)

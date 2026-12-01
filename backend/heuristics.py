@@ -1,4 +1,3 @@
-
 import ipaddress
 import re
 from urllib.parse import urlparse
@@ -10,7 +9,7 @@ from redirect_resolver import KNOWN_SHORTENERS
 
 WEIGHT_REDIRECT_CHAIN = 20
 WEIGHT_SHORTENER = 12
-WEIGHT_IP_ADDRESS = 25
+WEIGHT_IP_ADDRESS = 30  # беше 25 - при праг "> 25" IP адрес сам по себе излизаше SAFE
 WEIGHT_NO_HTTPS = 12
 WEIGHT_TYPOSQUATTING = 30
 WEIGHT_SUSPICIOUS_KEYWORDS = 20
@@ -30,7 +29,13 @@ SUSPICIOUS_KEYWORDS = [
 ]
 
 
-def analyze(url: str, hop_count: int) -> dict:
+def analyze(url: str, hop_count: int, used_shortener: bool = False) -> dict:
+    """
+    url            - URL за анализ (обикновено финалният след редиректите)
+    hop_count      - брой редиректи
+    used_shortener - дали ОРИГИНАЛНИЯТ URL е бил шортнър (идва от resolver-а;
+                     след разгръщането финалният хост вече не е шортнър)
+    """
     parsed = urlparse(url)
     hostname = (parsed.hostname or "").lower()
     score = 0
@@ -43,7 +48,7 @@ def analyze(url: str, hop_count: int) -> dict:
         features.append(f"Redirect chain ({hop_count} steps)")
     details["redirect_chain_points"] = chain_points
 
-    shortener = hostname.removeprefix("www.") in KNOWN_SHORTENERS
+    shortener = used_shortener or hostname.removeprefix("www.") in KNOWN_SHORTENERS
     if shortener:
         score += WEIGHT_SHORTENER
         features.append("URL shortener used")
@@ -122,7 +127,6 @@ def _check_typosquatting(hostname: str):
 
     hostname = hostname.lower().strip(".")
     extracted = tldextract.extract(hostname)
-
 
     if extracted.suffix:
         domain_label = extracted.domain.lower()
