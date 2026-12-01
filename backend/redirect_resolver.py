@@ -1,42 +1,52 @@
+
 import ipaddress
 import socket
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 import requests
 
 REQUEST_TIMEOUT = 2
 MAX_HOPS = 5
+
 KNOWN_SHORTENERS = {
-    "bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd",
-    "buff.ly", "rebrand.ly", "cutt.ly", "shorturl.at", "rb.gy",
-    "tiny.cc", "lnkd.in", "s.id", "v.gd",
+    "bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly",
+    "is.gd", "buff.ly", "rebrand.ly", "cutt.ly",
+    "shorturl.at", "rb.gy", "tiny.cc", "lnkd.in",
+    "s.id", "v.gd",
 }
+
 HEADERS = {"User-Agent": "QuishingDetector/1.0"}
+REDIRECT_CODES = (301, 302, 303, 307, 308)
 
 
 def _is_public_url(url: str) -> bool:
     try:
         parsed = urlparse(url)
-    except Exception:
-        return False
-    if parsed.scheme not in ("http", "https"):
-        return False
-    host = parsed.hostname
-    if not host:
-        return False
-    try:
-        infos = socket.getaddrinfo(host, None)
-    except Exception:
-        return False
-    for info in infos:
-        ip = info[4][0]
+        if parsed.scheme not in ("http", "https") or not parsed.hostname:
+            return False
+        parsed.port
+
+        host = parsed.hostname
         try:
-            addr = ipaddress.ip_address(ip)
+            addresses = [ipaddress.ip_address(host)]
         except ValueError:
+            infos = socket.getaddrinfo(host, None)
+            addresses = [
+                ipaddress.ip_address(info[4][0])
+                for info in infos
+            ]
+
+        if not addresses:
             return False
-        if addr.is_private or addr.is_loopback or addr.is_link_local or addr.is_reserved or addr.is_multicast:
-            return False
-    return True
+
+        return all(
+            addr.is_global
+            and not addr.is_multicast
+            and not addr.is_reserved
+            for addr in addresses
+        )
+    except (ValueError, OSError, socket.gaierror):
+        return False
 
 
 def resolve_redirects(url: str) -> dict:
@@ -45,59 +55,75 @@ def resolve_redirects(url: str) -> dict:
         "hops": [],
         "final_url": url,
         "hop_count": 0,
-        "used_shortener": False,
+        "used_shortener": _is_shortener(url),
         "error": None,
     }
+
     if not _is_public_url(url):
         result["error"] = "Invalid or non-public URL."
         return result
-    result["used_shortener"] = _is_shortener(url)
+
     current_url = url
     visited = set()
+    redirect_count = 0
+
     try:
         for _ in range(MAX_HOPS):
             if current_url in visited:
-                result["error"] = "A redirect loop was detected."
+                result["error"] = "Redirect loop detected."
                 break
+
             visited.add(current_url)
+
             response = requests.get(
-                current_url, headers=HEADERS, timeout=REQUEST_TIMEOUT,
-                allow_redirects=False, stream=True,
+                current_url,
+                headers=HEADERS,
+                timeout=REQUEST_TIMEOUT,
+                allow_redirects=False,
+                stream=True,
             )
+
+            status = response.status_code
+            location = response.headers.get("Location")
             response.close()
-            result["hops"].append({"url": current_url, "status_code": response.status_code})
-            if response.is_redirect or response.status_code in (301, 302, 303, 307, 308):
-                location = response.headers.get("Location")
-                if not location:
-                    break
-                next_url = requests.compat.urljoin(current_url, location)
-                if not _is_public_url(next_url):
-                    result["error"] = "Redirect to non-public destination blocked."
-                    break
-                current_url = next_url
-            else:
+
+            result["hops"].append({
+                "url": current_url,
+                "status_code": status,
+            })
+
+            if status not in REDIRECT_CODES or not location:
                 break
+
+            redirect_count += 1
+            next_url = urljoin(current_url, location)
+
+            if not _is_public_url(next_url):
+                result["error"] = "Redirect to non-public destination blocked."
+                break
+
+            current_url = next_url
+        else:
+            result["error"] = "Maximum redirect limit reached."
+
         result["final_url"] = current_url
-        result["hop_count"] = max(len(result["hops"]) - 1, 0)
+        result["hop_count"] = redirect_count
+
     except requests.exceptions.Timeout:
-        result["error"] = "The request timed out while connecting to the URL."
-        result["final_url"] = current_url
+        result["error"] = "Connection timed out."
     except requests.exceptions.SSLError:
         result["error"] = "SSL error."
-        result["final_url"] = current_url
     except requests.exceptions.ConnectionError:
-        result["error"] = "Failed to connect to the target server."
-        result["final_url"] = current_url
+        result["error"] = "Failed to connect to target server."
     except requests.exceptions.RequestException as exc:
-        result["error"] = f"Request error: {str(exc)}"
-        result["final_url"] = current_url
+        result["error"] = f"Request error: {exc}"
+
     return result
 
 
 def _is_shortener(url: str) -> bool:
     try:
-        from urllib.parse import urlparse
-        netloc = urlparse(url).netloc.lower().replace("www.", "")
-        return netloc in KNOWN_SHORTENERS
-    except Exception:
+        host = (urlparse(url).hostname or "").lower()
+        return host in KNOWN_SHORTENERS
+    except ValueError:
         return False

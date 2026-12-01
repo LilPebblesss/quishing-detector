@@ -1,3 +1,4 @@
+
 import ipaddress
 import re
 from urllib.parse import urlparse
@@ -7,14 +8,14 @@ import tldextract
 
 from redirect_resolver import KNOWN_SHORTENERS
 
-
-WEIGHT_REDIRECT_CHAIN = 24
-WEIGHT_SHORTENER = 10
-WEIGHT_IP_ADDRESS = 20
-WEIGHT_NO_HTTPS = 8
-WEIGHT_TYPOSQUATTING = 25
-WEIGHT_SUSPICIOUS_KEYWORDS = 15
-WEIGHT_DEEP_SUBDOMAIN = 12
+WEIGHT_REDIRECT_CHAIN = 20
+WEIGHT_SHORTENER = 12
+WEIGHT_IP_ADDRESS = 25
+WEIGHT_NO_HTTPS = 12
+WEIGHT_TYPOSQUATTING = 30
+WEIGHT_SUSPICIOUS_KEYWORDS = 20
+WEIGHT_DEEP_SUBDOMAIN = 15
+CLASSIFICATION_THRESHOLD = 25
 
 POPULAR_DOMAINS = [
     "google.com", "facebook.com", "instagram.com", "apple.com",
@@ -24,68 +25,87 @@ POPULAR_DOMAINS = [
 
 SUSPICIOUS_KEYWORDS = [
     "login", "verify", "secure", "update", "confirm",
-    "wallet", "reset-password", "signin", "account", "banking",
+    "wallet", "reset-password", "signin", "account",
+    "banking", "password", "authenticate",
 ]
-
-IP_REGEX = re.compile(r"^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$")
 
 
 def analyze(url: str, hop_count: int) -> dict:
-    triggered_features = []
-    details = {}
-    score = 0
     parsed = urlparse(url)
     hostname = (parsed.hostname or "").lower()
+    score = 0
+    features = []
+    details = {}
 
-    chain_points = min(hop_count * 6, WEIGHT_REDIRECT_CHAIN)
-    if chain_points > 0:
+    chain_points = min(max(hop_count, 0) * 6, WEIGHT_REDIRECT_CHAIN)
+    if chain_points:
         score += chain_points
-        triggered_features.append(f"Long redirect chain ({hop_count} steps)")
+        features.append(f"Redirect chain ({hop_count} steps)")
     details["redirect_chain_points"] = chain_points
 
-    netloc_clean = hostname.replace("www.", "")
-    used_shortener = netloc_clean in KNOWN_SHORTENERS
-    if used_shortener:
+    shortener = hostname.removeprefix("www.") in KNOWN_SHORTENERS
+    if shortener:
         score += WEIGHT_SHORTENER
-        triggered_features.append("URL shortener used")
-    details["used_shortener"] = used_shortener
+        features.append("URL shortener used")
+    details["used_shortener"] = shortener
 
     is_ip = _is_ip_address(hostname)
     if is_ip:
         score += WEIGHT_IP_ADDRESS
-        triggered_features.append("IP address instead of domain name")
+        features.append("IP address instead of domain name")
     details["is_ip_address"] = is_ip
 
-    no_https = parsed.scheme != "https"
+    no_https = parsed.scheme.lower() != "https"
     if no_https:
         score += WEIGHT_NO_HTTPS
-        triggered_features.append("Lack of HTTPS connection")
+        features.append("Lack of HTTPS connection")
     details["no_https"] = no_https
 
-    typo_match, typo_distance, typo_reason = _check_typosquatting(hostname)
-    if typo_match:
+    typo, distance, reason = _check_typosquatting(hostname)
+    if typo:
         score += WEIGHT_TYPOSQUATTING
-        triggered_features.append(f"Possible typosquatting on '{typo_match}'")
-    details["typosquatting_target"] = typo_match
+        features.append(f"Possible typosquatting: {typo}")
+    details["typosquatting_target"] = typo
+    details["typosquatting_distance"] = distance
+    details["typosquatting_reason"] = reason
 
-    haystack = f"{hostname}{parsed.path}?{parsed.query}".lower()
-    found_keywords = [kw for kw in SUSPICIOUS_KEYWORDS if kw in haystack]
-    keyword_points = min(len(found_keywords) * 5, WEIGHT_SUSPICIOUS_KEYWORDS)
-    if found_keywords:
+    host_words = [word for word in SUSPICIOUS_KEYWORDS if word in hostname]
+    path_words = [
+        word for word in SUSPICIOUS_KEYWORDS
+        if word in f"{parsed.path}?{parsed.query}".lower()
+    ]
+    keyword_points = min(len(host_words) * 6 + len(path_words) * 4,
+                         WEIGHT_SUSPICIOUS_KEYWORDS)
+    if keyword_points:
         score += keyword_points
-        triggered_features.append(f"Suspicious keywords: {', '.join(found_keywords)}")
-    details["suspicious_keywords"] = found_keywords
+        features.append(
+            f"Suspicious keywords: {', '.join(sorted(set(host_words + path_words)))}"
+        )
+    details["suspicious_keywords"] = sorted(set(host_words + path_words))
+    details["keyword_points"] = keyword_points
 
     extracted = tldextract.extract(hostname)
-    subdomain_depth = len(extracted.subdomain.split(".")) if extracted.subdomain else 0
-    deep_subdomain = subdomain_depth >= 4
-    if deep_subdomain:
+    depth = len(extracted.subdomain.split(".")) if extracted.subdomain else 0
+    deep = depth >= 3
+    if deep:
         score += WEIGHT_DEEP_SUBDOMAIN
-        triggered_features.append(f"Excessive subdomain depth ({subdomain_depth})")
-    details["subdomain_depth"] = subdomain_depth
+        features.append(f"Excessive subdomain depth ({depth})")
+    details["subdomain_depth"] = depth
 
-    score = min(score, 100)
-    return {"score": score, "triggered_features": triggered_features, "details": details}
+    independent_flags = sum([
+        chain_points > 0, shortener, is_ip, no_https,
+        bool(typo), keyword_points > 0, deep,
+    ])
+    bonus = 10 if independent_flags >= 4 else 5 if independent_flags >= 2 else 0
+    score += bonus
+    details["combination_bonus"] = bonus
+    details["triggered_feature_count"] = independent_flags
+
+    return {
+        "score": min(score, 100),
+        "triggered_features": features,
+        "details": details,
+    }
 
 
 def _is_ip_address(host: str) -> bool:
@@ -99,22 +119,50 @@ def _is_ip_address(host: str) -> bool:
 def _check_typosquatting(hostname: str):
     if not hostname:
         return None, None, None
+
     extracted = tldextract.extract(hostname)
-    root_domain = f"{extracted.domain}.{extracted.suffix}" if extracted.suffix else hostname
+    root = (
+        f"{extracted.domain}.{extracted.suffix}"
+        if extracted.suffix else hostname
+    )
+
     for popular in POPULAR_DOMAINS:
-        if root_domain == popular:
-            return None, None, None
-        popular_label = popular.split(".")[0]
-        for token in re.split(r"[.-]", extracted.domain):
-            if not token or token == popular_label:
-                continue
-            distance = Levenshtein.distance(token, popular_label)
-            if distance <= 2:
-                return popular, distance, None
-        if extracted.subdomain and popular in f"{extracted.subdomain}.{extracted.suffix}":
-            return popular, 0, "brand name in subdomain"
+        label = popular.split(".")[0]
+
+        if root == popular:
+            continue
+
+        if extracted.subdomain:
+            sub_tokens = re.split(r"[.-]", extracted.subdomain)
+            if label in sub_tokens:
+                return popular, 0, "Brand name in subdomain"
+    if not hostname:
+        return None, None, None
+
+    extracted = tldextract.extract(hostname)
+    root = (
+        f"{extracted.domain}.{extracted.suffix}"
+        if extracted.suffix else hostname
+    )
+
+    for popular in POPULAR_DOMAINS:
+        label = popular.split(".")[0]
+
+        if root == popular:
+            continue
+
+        if extracted.subdomain:
+            sub_tokens = re.split(r"[.-]", extracted.subdomain)
+            if label in sub_tokens:
+                return popular, 0, "Brand name in subdomain"
+
+        token = extracted.domain.lower()
+        distance = Levenshtein.distance(token, label)
+        if token != label and distance <= 2:
+            return popular, distance, "Similar registered domain name"
+
     return None, None, None
 
 
-def classify(score: int, threshold: int = 20) -> str:
-    return "DANGEROUS" if score >= threshold else "SAFE"
+def classify(score: int, threshold: int = CLASSIFICATION_THRESHOLD) -> str:
+    return "DANGEROUS" if score > threshold else "SAFE"

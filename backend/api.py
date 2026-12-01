@@ -1,17 +1,19 @@
+
+from urllib.parse import urlparse
+
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from qr_handler import QRDecodeError, decode_qr_from_bytes
-from redirect_resolver import resolve_redirects
 
 import heuristics
 import virustotal_client
-
+from qr_handler import QRDecodeError, decode_qr_from_bytes
+from redirect_resolver import resolve_redirects
 
 app = FastAPI(
     title="Quishing Detector API",
-    description="Backend for the Quishing Detector project - analyzes URLs and QR codes for phishing risks.",
-    version="1.0.0",
+    description="Backend for Quishing Detector.",
+    version="1.1.0",
 )
 
 app.add_middleware(
@@ -23,7 +25,6 @@ app.add_middleware(
 )
 
 
-
 class AnalyzeRequest(BaseModel):
     url: str
     offline: bool = False
@@ -31,90 +32,121 @@ class AnalyzeRequest(BaseModel):
 
 @app.get("/health")
 def health_check():
-    
     return {"status": "ok", "service": "quishing-detector-backend"}
 
 
 @app.post("/analyze")
 def analyze_url(payload: AnalyzeRequest):
- 
     url = payload.url.strip()
     if not url:
         raise HTTPException(status_code=400, detail="URL cannot be empty.")
 
-    if not (url.startswith("http://") or url.startswith("https://")):
-        url = "http://" + url 
+    if not url.startswith(("http://", "https://")):
+        url = "http://" + url
 
-    return _run_full_analysis(url, offline=payload.offline)
+    _validate_url(url)
+    return _run_full_analysis(url, payload.offline)
 
 
 @app.post("/analyze-qr")
 async def analyze_qr(file: UploadFile = File(...), offline: bool = False):
-   
-    MAX_UPLOAD_BYTES = 5 * 1024 * 1024
-    image_bytes = await file.read(MAX_UPLOAD_BYTES + 1)
-    if len(image_bytes) > MAX_UPLOAD_BYTES:
+    max_bytes = 5 * 1024 * 1024
+    image_bytes = await file.read(max_bytes + 1)
+
+    if len(image_bytes) > max_bytes:
         raise HTTPException(status_code=413, detail="Uploaded file is too large.")
 
     try:
-        decoded_url = decode_qr_from_bytes(image_bytes)
+        url = decode_qr_from_bytes(image_bytes)
     except QRDecodeError as exc:
         raise HTTPException(status_code=422, detail=str(exc))
 
-    if not (decoded_url.startswith("http://") or decoded_url.startswith("https://")):
-        raise HTTPException(
-            status_code=422,
-            detail=f"QR code does not contain a valid URL (content: '{decoded_url}').",
-        )
+    if not url.startswith(("http://", "https://")):
+        raise HTTPException(status_code=422, detail="QR code must contain an HTTP(S) URL.")
 
-    return _run_full_analysis(decoded_url, offline=offline)
+    _validate_url(url)
+    return _run_full_analysis(url, offline)
+
+
+def _validate_url(url: str):
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.hostname:
+        raise HTTPException(status_code=422, detail="Invalid HTTP(S) URL.")
+
+    try:
+        parsed.port
+    except ValueError:
+        raise HTTPException(status_code=422, detail="Invalid URL port.")
 
 
 def _run_full_analysis(url: str, offline: bool) -> dict:
-   
-    try:
-        redirect_data = resolve_redirects(url)
-        final_url = redirect_data["final_url"]
+    redirect_data = resolve_redirects(url)
+    final_url = redirect_data.get("final_url") or url
 
-        heuristic_result = heuristics.analyze(final_url, redirect_data["hop_count"])
+    heuristic_result = heuristics.analyze(
+        final_url,
+        redirect_data.get("hop_count", 0),
+    )
+    heuristic_score = heuristic_result["score"]
+    heuristic_verdict = heuristics.classify(heuristic_score)
 
-        if offline:
-            vt_result = virustotal_client.offline_fallback("Offline mode - VirusTotal skipped by choice.")
-        else:
-            vt_result = virustotal_client.check_url(final_url)
+    blocked = (
+        redirect_data.get("error")
+        and "non-public" in redirect_data["error"].lower()
+    )
 
-       
-        score = heuristic_result["score"]
-        if vt_result.get("is_flagged"):
-            score = min(score + 30, 100)
+    if offline:
+        vt_result = virustotal_client.offline_fallback(
+            "VirusTotal skipped in offline mode."
+        )
+    elif blocked:
+        vt_result = virustotal_client.offline_fallback(
+            "VirusTotal skipped for a blocked non-public URL."
+        )
+    else:
+        vt_result = virustotal_client.check_url(final_url)
 
-        verdict = heuristics.classify(score)
+    vt_status = vt_result.get("status", "unavailable")
+    vt_verdict = None
+    vt_points = 0
 
-        return {
-            "original_url": redirect_data["original_url"],
-            "final_url": final_url,
-            "redirect": redirect_data,
-            "heuristics": {
-                **heuristic_result,
-                "score": score,
-            },
-            "virustotal": vt_result,
-            "verdict": verdict,
-        }
-    except Exception as e:
-   
-        try:
-            parsed = __import__('urllib.parse').urlparse(url)
-            heuristic_result = heuristics.analyze(url, 0)
-            score = heuristic_result["score"]
-            verdict = heuristics.classify(score)
-            return {
-                "original_url": url,
-                "final_url": url,
-                "redirect": {"original_url": url, "hops": [], "final_url": url, "hop_count": 0, "used_shortener": False, "error": str(e)},
-                "heuristics": {**heuristic_result, "score": score},
-                "virustotal": virustotal_client.offline_fallback("Error during analysis - using heuristics only."),
-                "verdict": verdict,
-            }
-        except Exception:
-            raise HTTPException(status_code=500, detail="Analysis failed")
+    if vt_status == "flagged":
+        vt_verdict = "DANGEROUS"
+        vt_points = 30
+    elif vt_status == "clean":
+        vt_verdict = "SAFE"
+    elif vt_status == "pending":
+        vt_points = 0
+
+    elif vt_status == "no_report":
+        vt_points = 0
+
+    elif vt_status == "unavailable":
+        vt_points = 0
+
+    combined_score = min(heuristic_score + vt_points, 100)
+    combined_verdict = heuristics.classify(combined_score)
+
+    return {
+        "original_url": url,
+        "final_url": final_url,
+        "redirect": redirect_data,
+        "heuristics": {
+            **heuristic_result,
+            "base_score": heuristic_score,
+            "score": combined_score,
+        },
+        "heuristics_only": {
+            "score": heuristic_score,
+            "verdict": heuristic_verdict,
+            "triggered_features": heuristic_result["triggered_features"],
+        },
+        "virustotal": vt_result,
+        "analysis_modes": {
+            "heuristics": heuristic_verdict,
+            "virustotal": vt_verdict,
+            "combined": combined_verdict,
+        },
+        "combined_score": combined_score,
+        "verdict": combined_verdict,
+    }
