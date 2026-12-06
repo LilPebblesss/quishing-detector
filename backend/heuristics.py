@@ -9,7 +9,7 @@ from redirect_resolver import KNOWN_SHORTENERS
 
 WEIGHT_REDIRECT_CHAIN = 20
 WEIGHT_SHORTENER = 12
-WEIGHT_IP_ADDRESS = 30  # беше 25 - при праг "> 25" IP адрес сам по себе излизаше SAFE
+WEIGHT_IP_ADDRESS = 30  
 WEIGHT_NO_HTTPS = 12
 WEIGHT_TYPOSQUATTING = 30
 WEIGHT_SUSPICIOUS_KEYWORDS = 20
@@ -30,19 +30,15 @@ SUSPICIOUS_KEYWORDS = [
 
 
 def analyze(url: str, hop_count: int, used_shortener: bool = False) -> dict:
-    """
-    url            - URL за анализ (обикновено финалният след редиректите)
-    hop_count      - брой редиректи
-    used_shortener - дали ОРИГИНАЛНИЯТ URL е бил шортнър (идва от resolver-а;
-                     след разгръщането финалният хост вече не е шортнър)
-    """
+   
     parsed = urlparse(url)
     hostname = (parsed.hostname or "").lower()
     score = 0
     features = []
     details = {}
 
-    chain_points = min(max(hop_count, 0) * 6, WEIGHT_REDIRECT_CHAIN)
+
+    chain_points = min(max(hop_count - 1, 0) * 6, WEIGHT_REDIRECT_CHAIN)
     if chain_points:
         score += chain_points
         features.append(f"Redirect chain ({hop_count} steps)")

@@ -49,11 +49,7 @@ def _is_public_url(url: str) -> bool:
 
 
 def resolve_redirects(url: str, active: bool = True) -> dict:
-    """
-    active=True  - следва редиректите с реални HTTP заявки.
-    active=False - статичен режим: не се прави НИКАКВА мрежова заявка
-                   (нито DNS, нито HTTP); връща само информация от самия URL.
-    """
+    
     result = {
         "original_url": url,
         "hops": [],
