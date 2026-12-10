@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, Alert, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, Alert, StyleSheet, ActivityIndicator, Platform } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -87,7 +87,7 @@ export default function HomeScreen() {
   }
 
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, Platform.OS === 'web' ? { height: '100svh' as any } : {}]}>
       <Text style={styles.title}>QUISHING DETECTOR</Text>
       <TouchableOpacity style={styles.frameWrap} onPress={() => { if (!permission?.granted) requestPermission(); setScanning(true); }}>
         <ScanFrame />
@@ -102,7 +102,7 @@ export default function HomeScreen() {
       <TouchableOpacity style={styles.secondaryBtn} onPress={handlePickImage}>
         <Text style={styles.secondaryBtnText}>[ CHOOSE IMAGE ]</Text>
       </TouchableOpacity>
-      <View style={styles.urlBlock}>
+      <View style={[styles.urlBlock, { marginBottom: Platform.OS === 'web' ? 80 : 0 }]}>
         <Text style={styles.urlLabel}>{'> '}OR PASTE URL</Text>
         <View style={styles.inputRow}>
           <TextInput style={styles.input} placeholder="https://" placeholderTextColor={theme.muted} value={urlInput} onChangeText={setUrlInput} autoCapitalize="none" autoCorrect={false} returnKeyType="go" onSubmitEditing={handleManual} />
@@ -115,11 +115,11 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.bg, padding: spacing.lg, overflow: 'hidden' },
+  screen: { flex: 1, backgroundColor: theme.bg, padding: spacing.lg, overflow: 'hidden', height: '100%' as any },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.md },
   brandText: { fontFamily: fonts.pixel, fontSize: fontSizes.label, color: theme.brand },
   title: { fontFamily: fonts.pixel, fontSize: fontSizes.title, color: theme.brand, lineHeight: 26, marginBottom: spacing.lg, marginTop: 32 },
-  frameWrap: { width: '100%', aspectRatio: 1, alignSelf: 'center', marginBottom: 64 },
+  frameWrap: { width: '100%', aspectRatio: 1, maxHeight: 300, alignSelf: 'center', marginBottom: 64 },
   frameCenter: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
   frameLabel: { fontFamily: fonts.pixel, fontSize: fontSizes.label, color: theme.muted },
   primaryBtn: { backgroundColor: theme.brand, borderWidth, borderColor: theme.ink, padding: spacing.md, marginBottom: spacing.lg, shadowColor: theme.ink, shadowOffset: { width: shadowOffset, height: shadowOffset }, shadowOpacity: 1, shadowRadius: 0, elevation: shadowOffset },
