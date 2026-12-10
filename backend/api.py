@@ -1,4 +1,8 @@
+import re
+import ipaddress
 from urllib.parse import urlparse
+
+HOSTNAME_REGEX = re.compile(r"^(?!-)[A-Za-z0-9-]{1,63}(?<!-)(\.[A-Za-z0-9-]{1,63}(?<!-))*$")
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -71,6 +75,14 @@ def _validate_url(url: str):
     parsed = urlparse(url)
     if parsed.scheme not in ("http", "https") or not parsed.hostname:
         raise HTTPException(status_code=422, detail="Invalid HTTP(S) URL.")
+
+    host = parsed.hostname
+    # Must be a valid IP or match hostname pattern with at least one dot
+    try:
+        ipaddress.ip_address(host)
+    except ValueError:
+        if not HOSTNAME_REGEX.match(host) or "." not in host:
+            raise HTTPException(status_code=422, detail="Invalid hostname.")
 
     try:
         parsed.port
