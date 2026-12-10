@@ -110,6 +110,7 @@ export default function HomeScreen() {
         </View>
       </View>
       {loading && <ActivityIndicator size="small" color={theme.brand} />}
+      <ResultModal visible={showModal} loading={loading} result={result} scannedUrl={scannedUrl} onClose={closeModal} />
     </View>
   );
 }
