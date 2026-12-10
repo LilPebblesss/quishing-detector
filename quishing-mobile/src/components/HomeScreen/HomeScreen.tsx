@@ -115,16 +115,16 @@ export default function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.bg, padding: spacing.md, overflow: 'hidden', justifyContent: 'space-between' },
+  screen: { flex: 1, backgroundColor: theme.bg, padding: spacing.xs, overflow: 'hidden', justifyContent: 'space-between' },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.md },
   brandText: { fontFamily: fonts.pixel, fontSize: fontSizes.label, color: theme.brand },
-  title: { fontFamily: fonts.pixel, fontSize: fontSizes.title, color: theme.brand, lineHeight: 26, marginBottom: spacing.sm, marginTop: 12 },
-  frameWrap: { flex: 1, width: '100%', maxHeight: 260, minHeight: 120, alignSelf: 'center', marginBottom: spacing.sm },
+  title: { fontFamily: fonts.pixel, fontSize: fontSizes.title, color: theme.brand, lineHeight: 26, marginBottom: spacing.xs, marginTop: 4 },
+  frameWrap: { flex: 1, width: '100%', maxHeight: 200, minHeight: 100, alignSelf: 'center', marginBottom: spacing.sm },
   frameCenter: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
   frameLabel: { fontFamily: fonts.pixel, fontSize: fontSizes.label, color: theme.muted },
-  primaryBtn: { backgroundColor: theme.brand, borderWidth, borderColor: theme.ink, padding: spacing.sm, marginBottom: spacing.sm, shadowColor: theme.ink, shadowOffset: { width: shadowOffset, height: shadowOffset }, shadowOpacity: 1, shadowRadius: 0, elevation: shadowOffset },
+  primaryBtn: { backgroundColor: theme.brand, borderWidth, borderColor: theme.ink, padding: spacing.xs, marginBottom: spacing.xs, shadowColor: theme.ink, shadowOffset: { width: shadowOffset, height: shadowOffset }, shadowOpacity: 1, shadowRadius: 0, elevation: shadowOffset },
   primaryBtnText: { fontFamily: fonts.pixel, fontSize: fontSizes.label, color: theme.textOnDark, textAlign: 'center' },
-  secondaryBtn: { backgroundColor: theme.surface, borderWidth, borderColor: theme.ink, padding: spacing.sm, marginBottom: spacing.sm, shadowColor: theme.brand, shadowOffset: { width: shadowOffset, height: shadowOffset }, shadowOpacity: 1, shadowRadius: 0, elevation: shadowOffset },
+  secondaryBtn: { backgroundColor: theme.surface, borderWidth, borderColor: theme.ink, padding: spacing.xs, marginBottom: spacing.xs, shadowColor: theme.brand, shadowOffset: { width: shadowOffset, height: shadowOffset }, shadowOpacity: 1, shadowRadius: 0, elevation: shadowOffset },
   secondaryBtnText: { fontFamily: fonts.pixel, fontSize: fontSizes.label, color: theme.ink, textAlign: 'center' },
   urlLabel: { fontFamily: fonts.pixel, fontSize: fontSizes.label, color: theme.brand, marginBottom: spacing.xs },
   urlBlock: { borderWidth, borderColor: theme.ink, backgroundColor: theme.surface, padding: spacing.sm },
