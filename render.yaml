@@ -11,4 +11,14 @@ services:
       - key: PYTHON_VERSION
         value: 3.12.7
       - key: VIRUSTOTAL_API_KEY
-        sync: false   # въвеждаш го ръчно в Render dashboard
+        sync: false
+
+  - type: web
+    name: quishing-frontend
+    runtime: static
+    rootDir: quishing-mobile
+    buildCommand: npx expo export --platform web
+    staticPublishPath: dist
+    envVars:
+      - key: EXPO_PUBLIC_API_URL
+        value: https://quishing-detector-9x6e.onrender.com
