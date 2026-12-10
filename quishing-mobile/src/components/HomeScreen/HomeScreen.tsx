@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, Alert, StyleSheet, ScrollView, Platform } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, Alert, StyleSheet, ActivityIndicator } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -87,7 +87,7 @@ export default function HomeScreen() {
   }
 
   return (
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingBottom: Platform.OS === 'web' ? 120 : 20 }}>
+    <View style={styles.screen}>
       <Text style={styles.title}>QUISHING DETECTOR</Text>
       <TouchableOpacity style={styles.frameWrap} onPress={() => { if (!permission?.granted) requestPermission(); setScanning(true); }}>
         <ScanFrame />
@@ -109,23 +109,22 @@ export default function HomeScreen() {
           <TouchableOpacity style={styles.arrowBtn} onPress={handleManual}><Arrow size={18} color={theme.textOnDark} /></TouchableOpacity>
         </View>
       </View>
-
-      <ResultModal visible={showModal} loading={loading} result={result} scannedUrl={scannedUrl} onClose={closeModal} />
-    </ScrollView>
+      {loading && <ActivityIndicator size="small" color={theme.brand} />}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: theme.bg, padding: spacing.lg, overflow: 'hidden' },
+  screen: { flex: 1, backgroundColor: theme.bg, padding: spacing.md, overflow: 'hidden', justifyContent: 'space-between' },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.md },
   brandText: { fontFamily: fonts.pixel, fontSize: fontSizes.label, color: theme.brand },
-  title: { fontFamily: fonts.pixel, fontSize: fontSizes.title, color: theme.brand, lineHeight: 26, marginBottom: spacing.lg, marginTop: 32 },
-  frameWrap: { width: '100%', aspectRatio: 1, marginBottom: 48, alignSelf: 'center' },
+  title: { fontFamily: fonts.pixel, fontSize: fontSizes.title, color: theme.brand, lineHeight: 26, marginBottom: spacing.sm, marginTop: 12 },
+  frameWrap: { flex: 1, width: '100%', maxHeight: 260, minHeight: 120, alignSelf: 'center', marginBottom: spacing.sm },
   frameCenter: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
   frameLabel: { fontFamily: fonts.pixel, fontSize: fontSizes.label, color: theme.muted },
-  primaryBtn: { backgroundColor: theme.brand, borderWidth, borderColor: theme.ink, padding: spacing.md, marginBottom: spacing.sm, shadowColor: theme.ink, shadowOffset: { width: shadowOffset, height: shadowOffset }, shadowOpacity: 1, shadowRadius: 0, elevation: shadowOffset },
+  primaryBtn: { backgroundColor: theme.brand, borderWidth, borderColor: theme.ink, padding: spacing.sm, marginBottom: spacing.sm, shadowColor: theme.ink, shadowOffset: { width: shadowOffset, height: shadowOffset }, shadowOpacity: 1, shadowRadius: 0, elevation: shadowOffset },
   primaryBtnText: { fontFamily: fonts.pixel, fontSize: fontSizes.label, color: theme.textOnDark, textAlign: 'center' },
-  secondaryBtn: { backgroundColor: theme.surface, borderWidth, borderColor: theme.ink, padding: spacing.md, marginBottom: 48, shadowColor: theme.brand, shadowOffset: { width: shadowOffset, height: shadowOffset }, shadowOpacity: 1, shadowRadius: 0, elevation: shadowOffset },
+  secondaryBtn: { backgroundColor: theme.surface, borderWidth, borderColor: theme.ink, padding: spacing.sm, marginBottom: spacing.sm, shadowColor: theme.brand, shadowOffset: { width: shadowOffset, height: shadowOffset }, shadowOpacity: 1, shadowRadius: 0, elevation: shadowOffset },
   secondaryBtnText: { fontFamily: fonts.pixel, fontSize: fontSizes.label, color: theme.ink, textAlign: 'center' },
   urlLabel: { fontFamily: fonts.pixel, fontSize: fontSizes.label, color: theme.brand, marginBottom: spacing.xs },
   urlBlock: { borderWidth, borderColor: theme.ink, backgroundColor: theme.surface, padding: spacing.sm },
