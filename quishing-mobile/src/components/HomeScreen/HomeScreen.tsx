@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, Alert, StyleSheet } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, Alert, StyleSheet, ScrollView } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -80,14 +80,14 @@ export default function HomeScreen() {
             <TouchableOpacity style={styles.closeBtn} onPress={() => setScanning(false)}>
               <Text style={styles.closeBtnText}>[ CLOSE ]</Text>
             </TouchableOpacity>
-          </View>
+    </View>
         </View>
       </View>
     );
   }
 
   return (
-    <View style={styles.screen}>
+    <ScrollView style={styles.screen} contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 32) + spacing.lg }}>
       <Text style={styles.title}>QUISHING DETECTOR</Text>
       <TouchableOpacity style={styles.frameWrap} onPress={() => { if (!permission?.granted) requestPermission(); setScanning(true); }}>
         <ScanFrame />
@@ -111,7 +111,7 @@ export default function HomeScreen() {
       </View>
 
       <ResultModal visible={showModal} loading={loading} result={result} scannedUrl={scannedUrl} onClose={closeModal} />
-    </View>
+    </ScrollView>
   );
 }
 
