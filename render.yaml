@@ -16,9 +16,8 @@ services:
   - type: web
     name: quishing-frontend
     runtime: static
-    rootDir: quishing-mobile
-    buildCommand: npx expo export --platform web
-    staticPublishPath: dist
+    buildCommand: cd quishing-mobile && npm install && npx expo export --platform web
+    staticPublishPath: quishing-mobile/dist
     envVars:
       - key: EXPO_PUBLIC_API_URL
         value: https://quishing-detector-9x6e.onrender.com
