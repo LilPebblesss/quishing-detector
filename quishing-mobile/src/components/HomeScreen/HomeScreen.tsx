@@ -29,7 +29,8 @@ export default function HomeScreen() {
       const res = await analyzeUrl(url);
       setResult(res);
     } catch (err: any) {
-      setResult({ error: 'Error: ' + (err?.code === 'ECONNABORTED' || err?.message?.includes('timeout') ? 'server took too long' : err.message || 'request failed') });
+      const detail = err?.response?.data?.detail;
+      setResult({ error: detail ? 'Please enter a valid URL' : 'Error: ' + (err?.code === 'ECONNABORTED' || err?.message?.includes('timeout') ? 'server took too long' : err.message || 'request failed') });
     }
     setLoading(false);
   };
@@ -52,7 +53,8 @@ export default function HomeScreen() {
       if (res.error) setResult({ error: res.error });
       else { setScannedUrl(res.original_url || res.url || ''); setResult(res); }
     } catch (err: any) {
-      setResult({ error: 'Error: ' + (err?.message || 'upload failed') });
+      const detail = err?.response?.data?.detail;
+      setResult({ error: detail ? 'Please enter a valid URL' : 'Error: ' + (err?.message || 'upload failed') });
     }
     setLoading(false);
   };
